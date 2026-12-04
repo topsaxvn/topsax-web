@@ -13,23 +13,28 @@ import { priceLabel } from "@/lib/utils/format";
 //
 // footer: một thanh luôn nằm dưới cùng, dưới popup (trang khóa học: nút
 // "Đăng nhập bằng Google để học" / "Học tiếp" nổi để bấm lúc nào cũng được).
+// above: thứ nổi ngay phía trên popup, sát mép phải (trang khóa học: bong bóng
+// "Góp ý"); đi theo popup khi thu nhỏ / mở rộng nên không bao giờ bị che.
 export function FeaturedProductsMobileSheet({
   products,
   title = "Sản phẩm nổi bật",
   id = "cam-am-featured-sheet",
   footer,
+  above,
 }: {
   products: ProductSummary[];
   title?: string;
   id?: string;
   footer?: ReactNode;
+  above?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(true);
 
-  if (products.length === 0 && !footer) return null;
+  if (products.length === 0 && !footer && !above) return null;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
+      {above && <div className="absolute bottom-full right-4 mb-3">{above}</div>}
       {products.length > 0 && (
         <>
           <button

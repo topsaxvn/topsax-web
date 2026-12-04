@@ -168,7 +168,35 @@ export const courseApi = {
   async rotateBankSecret(): Promise<string> {
     return check(await supabase.rpc("admin_rotate_bank_secret")).data!;
   },
+
+  // --- góp ý của học viên (supabase/migrations/20261116000000_course_feedback.sql)
+  async listFeedback(courseId: string, limit = 200): Promise<FeedbackAdmin[]> {
+    return (
+      check(
+        await supabase
+          .from("course_feedback")
+          .select("*")
+          .eq("course_id", courseId)
+          .order("created_at", { ascending: false })
+          .limit(limit),
+      ).data ?? []
+    );
+  },
+
+  async setFeedbackRead(id: string, is_read: boolean): Promise<void> {
+    check(await supabase.from("course_feedback").update({ is_read }).eq("id", id));
+  },
+
+  async markAllFeedbackRead(courseId: string): Promise<void> {
+    check(await supabase.from("course_feedback").update({ is_read: true }).eq("course_id", courseId).eq("is_read", false));
+  },
+
+  async removeFeedback(id: string): Promise<void> {
+    check(await supabase.from("course_feedback").delete().eq("id", id));
+  },
 };
+
+export type FeedbackAdmin = Tables["course_feedback"]["Row"];
 
 export type OrderAdmin = Database["public"]["Functions"]["admin_course_orders"]["Returns"][number];
 export type PaymentAdmin = Tables["bank_payments"]["Row"];

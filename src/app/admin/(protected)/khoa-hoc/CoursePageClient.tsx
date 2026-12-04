@@ -17,6 +17,7 @@ import {
 } from "@/lib/course";
 import type { CourseItemKind } from "@/types/database";
 import { cn } from "@/lib/utils/cn";
+import { FeedbackSection } from "./FeedbackSection";
 import { PaymentsSection } from "./PaymentsSection";
 
 function formatDate(iso: string) {
@@ -58,6 +59,7 @@ export function CoursePageClient() {
       {/* giá 0đ = khóa miễn phí: tạm ẩn phần thanh toán */}
       {course.price > 0 && <PaymentsSection course={course} />}
       <StudentsSection course={course} />
+      <FeedbackSection course={course} />
       <CourseSettings course={course} onChange={setCourse} />
     </div>
   );

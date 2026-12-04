@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/Container";
+import { CourseFeedbackBubble } from "@/components/course/CourseFeedbackBubble";
 import { SignOutButton } from "@/components/course/SignOutButton";
 import { FeaturedProductsMobileSheet } from "@/components/product/FeaturedProductsMobileSheet";
 import { FeaturedProductsSidebar } from "@/components/product/FeaturedProductsSidebar";
@@ -95,6 +96,15 @@ export default async function CoursePage({
         : canBuy
           ? { href: "#hoc-phi", label: pendingOrder ? "Tiếp tục thanh toán" : "Xem học phí" }
           : null;
+  // bong bóng "Góp ý": chọn được ngày để góp ý, chọn sẵn ngày đang học
+  const feedback = (
+    <CourseFeedbackBubble
+      courseId={course.id}
+      days={lessons.map((l) => ({ day: l.day, name: l.title || l.items.find((i) => i.kind === "song")?.title || "" }))}
+      defaultDay={learner ? current?.day : undefined}
+      userEmail={user?.email ?? null}
+    />
+  );
 
   return (
     <Container className="py-10 lg:py-14">
@@ -256,8 +266,9 @@ export default async function CoursePage({
           </section>
         </div>
 
-        {/* sticky cả cột: thẻ học phí luôn thấy, danh sách sản phẩm co lại vừa màn hình */}
-        <aside className="lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100vh-7rem)] lg:flex-col lg:gap-4 lg:self-start">
+        {/* sticky cả cột: thẻ học phí luôn thấy, danh sách sản phẩm co lại vừa màn hình
+            (chừa đáy màn hình cho bong bóng góp ý, không che sản phẩm cuối) */}
+        <aside className="lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100vh-11.5rem)] lg:flex-col lg:gap-4 lg:self-start">
           <div id="hoc-phi" className="shrink-0 scroll-mt-24 rounded-2xl border border-border bg-paper p-5 shadow-sm">
             {hasAccess ? (
               <>
@@ -375,11 +386,16 @@ export default async function CoursePage({
       {/* điện thoại: chừa chỗ cho thanh nút nổi ở đáy để không che nội dung cuối trang */}
       <div aria-hidden className="h-20 lg:hidden" />
 
-      {/* điện thoại: popup sản phẩm thu nhỏ được + nút học luôn nổi ở đáy (máy tính: thẻ học phí đã sticky) */}
+      {/* máy tính: bong bóng góp ý nổi ở góc phải dưới */}
+      <div className="fixed bottom-6 right-6 z-40 hidden lg:block">{feedback}</div>
+
+      {/* điện thoại: popup sản phẩm thu nhỏ được + nút học luôn nổi ở đáy (máy tính: thẻ học phí đã sticky);
+          bong bóng góp ý nằm ngay trên popup */}
       <FeaturedProductsMobileSheet
         products={recs.products}
         title={recTitle}
         id="course-products-sheet"
+        above={feedback}
         footer={
           floating && (
             <div className="border-t border-border bg-paper px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">

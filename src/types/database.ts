@@ -379,6 +379,30 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["course_products"]["Insert"]>;
         Relationships: [];
       };
+      // supabase/migrations/20261116000000_course_feedback.sql
+      course_feedback: {
+        Row: {
+          id: string;
+          course_id: string;
+          user_id: string | null;
+          contact: string;
+          day: number | null;
+          message: string;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          course_id: string;
+          user_id?: string | null;
+          contact?: string;
+          day?: number | null;
+          message: string;
+          is_read?: boolean;
+        };
+        Update: Partial<Database["public"]["Tables"]["course_feedback"]["Insert"]>;
+        Relationships: [];
+      };
       // Từ đây: supabase/migrations/20261111000000_course_day_items.sql
       course_items: {
         Row: {

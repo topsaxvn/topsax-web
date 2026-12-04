@@ -28,3 +28,40 @@ export async function buyCourse(slug: string): Promise<void> {
   if (error) redirect(`${back}?loi=${errorKey(error.message)}`);
   redirect(`${back}/thanh-toan`);
 }
+
+export type CourseFeedbackState = { status: "idle" | "success" | "error"; message: string };
+
+/**
+ * Bong bóng "Góp ý" trên trang khóa học (src/components/course/CourseFeedbackBubble.tsx).
+ * Đã đăng nhập: ghi kèm tài khoản và email; chưa đăng nhập: liên hệ do khách tự nhập (không bắt buộc).
+ */
+export async function sendCourseFeedback(
+  courseId: string,
+  _prev: CourseFeedbackState,
+  formData: FormData,
+): Promise<CourseFeedbackState> {
+  const message = String(formData.get("message") ?? "").trim();
+  if (message.length < 5) return { status: "error", message: "Bạn viết thêm vài chữ nữa nhé (ít nhất 5 ký tự)." };
+  if (message.length > 2000) return { status: "error", message: "Góp ý dài quá 2000 ký tự, bạn rút gọn giúp nhé." };
+  const dayRaw = Number(formData.get("day"));
+  const day = Number.isInteger(dayRaw) && dayRaw >= 1 && dayRaw <= 365 ? dayRaw : null;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const contact = (user?.email ?? String(formData.get("contact") ?? "")).trim().slice(0, 200);
+
+  const { error } = await supabase.from("course_feedback").insert({
+    course_id: courseId,
+    user_id: user?.id ?? null,
+    contact,
+    day,
+    message,
+  });
+  if (error) {
+    console.error("[course-feedback] failed to save", error);
+    return { status: "error", message: "Chưa gửi được góp ý. Bạn thử lại sau hoặc nhắn Zalo cho TOPSAX nhé." };
+  }
+  return { status: "success", message: "Cảm ơn bạn! TOPSAX đã nhận được góp ý và sẽ dùng để làm khóa học tốt hơn." };
+}
