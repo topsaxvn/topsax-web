@@ -39,8 +39,14 @@ export interface CourseView {
 
 export interface CourseCard {
   course: CourseRow;
+  /** Số ngày đã đăng. */
   lessonCount: number;
-  owned: boolean;
+  /** Số ngày học thử (chỉ có ý nghĩa với khóa có phí). */
+  freeCount: number;
+  /** Người đang xem đã ghi danh. Admin xem được mọi khóa nhưng không tính là ghi danh. */
+  enrolled: boolean;
+  /** Số ngày đã học xong; chưa ghi danh: 0. */
+  doneCount: number;
 }
 
 /** Các khóa học người đang xem thấy được: đang bán, hoặc nháp mà người này có quyền (RLS lọc). */
@@ -49,28 +55,59 @@ export async function getCourseList(): Promise<{ courses: CourseCard[]; user: { 
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const viewer = user ? { email: user.email ?? "" } : null;
   const { data: courses, error } = await supabase.from("courses").select("*").order("created_at");
-  if (error?.code === "PGRST205") return { courses: [], user: null };
+  if (error?.code === "PGRST205") return { courses: [], user: viewer };
   if (error) throw error;
-  if (!courses.length) return { courses: [], user: user ? { email: user.email ?? "" } : null };
+  if (!courses.length) return { courses: [], user: viewer };
 
   const ids = courses.map((c) => c.id);
-  const [lessons, enrollments, admin] = await Promise.all([
-    supabase.from("course_lessons").select("course_id").in("course_id", ids).eq("is_published", true),
+  const [lessonsRes, enrollRes] = await Promise.all([
+    supabase.from("course_lessons").select("id,course_id,is_free").in("course_id", ids).eq("is_published", true),
     user
       ? supabase.from("course_enrollments").select("course_id").eq("user_id", user.id).in("course_id", ids)
       : Promise.resolve({ data: [] as { course_id: string }[], error: null }),
-    user ? supabase.rpc("is_admin") : Promise.resolve({ data: false, error: null }),
   ]);
-  const owned = new Set((enrollments.data ?? []).map((e) => e.course_id));
+  const lessons = lessonsRes.data ?? [];
+  const enrolled = new Set((enrollRes.data ?? []).map((e) => e.course_id));
+  const done = user
+    ? await getDoneLessons(
+        supabase,
+        user.id,
+        lessons.filter((l) => enrolled.has(l.course_id)).map((l) => l.id),
+      )
+    : new Set<string>();
+
   return {
-    courses: courses.map((c) => ({
-      course: c,
-      lessonCount: (lessons.data ?? []).filter((l) => l.course_id === c.id).length,
-      owned: Boolean(admin.data) || owned.has(c.id),
-    })),
-    user: user ? { email: user.email ?? "" } : null,
+    courses: courses.map((course) => {
+      const mine = lessons.filter((l) => l.course_id === course.id);
+      return {
+        course,
+        lessonCount: mine.length,
+        freeCount: mine.filter((l) => l.is_free).length,
+        enrolled: enrolled.has(course.id),
+        doneCount: mine.filter((l) => done.has(l.id)).length,
+      };
+    }),
+    user: viewer,
   };
+}
+
+/** Các ngày đã xong: mọi bài luyện nốt, bài hát đều có kết quả (cùng quy tắc với getCourseView). */
+async function getDoneLessons(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  lessonIds: string[],
+): Promise<Set<string>> {
+  if (!lessonIds.length) return new Set();
+  const [itemsRes, progressRes] = await Promise.all([
+    supabase.from("course_items").select("id,lesson_id").in("lesson_id", lessonIds).neq("kind", "bonus"),
+    supabase.from("course_item_progress").select("item_id").eq("user_id", userId),
+  ]);
+  const practiced = new Set((progressRes.data ?? []).map((p) => p.item_id));
+  const required = itemsRes.data ?? [];
+  const unfinished = new Set(required.filter((i) => !practiced.has(i.id)).map((i) => i.lesson_id));
+  return new Set(required.map((i) => i.lesson_id).filter((id) => !unfinished.has(id)));
 }
 
 /** Đơn mới nhất (đang chờ hoặc đã trả) của người đang xem cho một khóa học. */
@@ -89,6 +126,13 @@ export async function getMyLatestOrder(courseId: string): Promise<CourseOrderRow
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  return data;
+}
+
+/** Tên và mô tả khóa học cho thẻ <title> / <meta>. */
+export async function getCourseMeta(slug: string): Promise<Pick<CourseRow, "title" | "subtitle" | "description"> | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("courses").select("title,subtitle,description").eq("slug", slug).maybeSingle();
   return data;
 }
 

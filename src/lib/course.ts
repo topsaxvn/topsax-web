@@ -8,9 +8,18 @@
 
 import type { CourseItemKind } from "@/types/database";
 
-export const COURSE_SLUG = "saxophone-co-ban-30-ngay";
-export const COURSE_PLAYER_PATH = "/khoa-hoc/hoc";
+const COURSE_PLAYER_PATH = "/khoa-hoc/hoc";
 export const COURSE_LOGIN_PATH = "/khoa-hoc/dang-nhap";
+/** Đường dẫn con của /khoa-hoc đã dùng cho trang khác, không đặt làm slug khóa học được. */
+export const RESERVED_COURSE_SLUGS = ["hoc", "dang-nhap", "xac-thuc"];
+
+/** Link vào màn hình học của một khóa; có `day` / `item` thì mở thẳng ngày / bài (sax-tap/src/App.tsx openFromLink). */
+export function coursePlayerHref(slug: string, day?: number, item?: string): string {
+  const q = new URLSearchParams({ khoa: slug });
+  if (day !== undefined) q.set("ngay", String(day));
+  if (item) q.set("bai", item);
+  return `${COURSE_PLAYER_PATH}?${q}`;
+}
 
 export const ITEM_KINDS: CourseItemKind[] = ["notes", "song", "bonus"];
 export const ITEM_KIND_LABEL: Record<CourseItemKind, string> = {

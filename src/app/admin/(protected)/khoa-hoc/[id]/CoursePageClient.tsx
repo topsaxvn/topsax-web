@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { courseApi, type CourseAdmin, type DayAdmin, type StudentAdmin } from "@/lib/admin-api/course";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
-  COURSE_PLAYER_PATH,
-  COURSE_SLUG,
   ITEM_KIND_LABEL,
   ITEM_KINDS,
+  coursePlayerHref,
   formatCoursePrice,
   parseGuide,
   parseItemFile,
@@ -30,12 +30,13 @@ const CARD = "rounded-2xl border border-border bg-paper p-4 md:p-5";
 const PILL = "rounded-full border px-2.5 py-0.5 text-xs font-medium";
 
 export function CoursePageClient() {
+  const { id } = useParams<{ id: string }>();
   const [course, setCourse] = useState<CourseAdmin | null | undefined>(undefined);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    courseApi.getCourse(COURSE_SLUG).then(setCourse, (e: Error) => setError(e.message));
-  }, []);
+    courseApi.getCourse(id).then(setCourse, (e: Error) => setError(e.message));
+  }, [id]);
 
   if (error) {
     return (
@@ -50,7 +51,16 @@ export function CoursePageClient() {
     );
   }
   if (course === undefined) return <Skeleton className="h-40 w-full rounded-2xl" />;
-  if (course === null) return <div className={CARD}>Chưa có khóa học {COURSE_SLUG}.</div>;
+  if (course === null) {
+    return (
+      <div className={CARD}>
+        Không tìm thấy khóa học này.{" "}
+        <Link href="/admin/khoa-hoc" className="text-brass-deep underline">
+          Về danh sách khóa học
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -70,7 +80,10 @@ function CourseHeader({ course, onChange }: { course: CourseAdmin; onChange: (c:
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-ink">{course.title}</h1>
+        <Link href="/admin/khoa-hoc" className="text-sm text-brass-deep hover:underline">
+          ← Tất cả khóa học
+        </Link>
+        <h1 className="mt-1 text-xl font-semibold text-ink">{course.title}</h1>
         <p className="mt-1 text-sm text-muted">
           {published
             ? course.price > 0
@@ -84,7 +97,7 @@ function CourseHeader({ course, onChange }: { course: CourseAdmin; onChange: (c:
           Trang khóa học
         </Link>
         <a
-          href={COURSE_PLAYER_PATH}
+          href={coursePlayerHref(course.slug)}
           className="rounded-full border border-border px-4 py-2 text-sm text-ink-soft hover:text-ink"
         >
           Màn hình học
@@ -93,7 +106,7 @@ function CourseHeader({ course, onChange }: { course: CourseAdmin; onChange: (c:
           confirmMessage={
             published
               ? "Chuyển khóa học về nháp? Người chưa được mở khóa sẽ không xem được nữa."
-              : "Mở bán khóa học? Trang /khoa-hoc sẽ hiện với mọi người."
+              : "Mở bán khóa học? Khóa sẽ hiện ở trang /khoa-hoc với mọi người."
           }
           onConfirm={async () => {
             const status = published ? "draft" : "published";

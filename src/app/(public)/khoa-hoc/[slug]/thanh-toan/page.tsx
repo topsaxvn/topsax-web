@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { Container } from "@/components/ui/Container";
 import { CopyButton, PaymentWatch } from "@/components/course/PaymentWatch";
 import { getCourseView, getMyLatestOrder } from "@/data-access/course";
-import { COURSE_LOGIN_PATH, COURSE_PLAYER_PATH } from "@/lib/course";
+import { COURSE_LOGIN_PATH, coursePlayerHref } from "@/lib/course";
 import { bankAccountFromEnv, formatDong, vietQrPayload } from "@/lib/payment";
 import { siteConfig } from "@/lib/site-config";
 
@@ -42,7 +42,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ slug: 
           <p className="mt-2 text-sm text-muted">
             {course.title} đã có trong tài khoản {view.user.email}. Chúc bạn học vui.
           </p>
-          <a href={COURSE_PLAYER_PATH} className={`${BTN} mt-6`}>
+          <a href={coursePlayerHref(course.slug)} className={`${BTN} mt-6`}>
             Vào học ngay
           </a>
           <Link href={here} className="mt-3 inline-block text-sm text-muted hover:text-ink">

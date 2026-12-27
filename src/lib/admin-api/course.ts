@@ -27,8 +27,24 @@ function check<T extends { error: { message: string } | null }>(res: T): T {
 // Mọi lệnh ghi ở đây dựa vào RLS: chỉ tài khoản trong admin_users mới ghi được
 // (supabase/migrations/20261110000000_admin_role_and_course.sql và 20261111000000_course_day_items.sql).
 export const courseApi = {
-  async getCourse(slug: string): Promise<CourseAdmin | null> {
-    return check(await supabase.from("courses").select("*").eq("slug", slug).maybeSingle()).data;
+  async listCourses(): Promise<CourseAdmin[]> {
+    return check(await supabase.from("courses").select("*").order("created_at")).data ?? [];
+  },
+
+  async getCourse(id: string): Promise<CourseAdmin | null> {
+    const res = await supabase.from("courses").select("*").eq("id", id).maybeSingle();
+    // 22P02: id trên URL không phải uuid -> coi như không có khóa này
+    if (res.error?.code === "22P02") return null;
+    return check(res).data;
+  },
+
+  /** Khóa mới luôn là bản nháp (mặc định của bảng courses). Trả về id. */
+  async createCourse(
+    values: Pick<Tables["courses"]["Insert"], "title" | "slug" | "subtitle" | "description" | "price" | "total_days">,
+  ): Promise<string> {
+    const res = await supabase.from("courses").insert(values).select("id").single();
+    if (res.error?.code === "23505") throw new Error("Đường dẫn này đã có khóa học khác dùng. Hãy đổi đường dẫn.");
+    return check(res).data!.id;
   },
 
   async updateCourse(id: string, patch: Tables["courses"]["Update"]): Promise<void> {

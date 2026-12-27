@@ -6,9 +6,9 @@ import { CourseFeedbackBubble } from "@/components/course/CourseFeedbackBubble";
 import { SignOutButton } from "@/components/course/SignOutButton";
 import { FeaturedProductsMobileSheet } from "@/components/product/FeaturedProductsMobileSheet";
 import { FeaturedProductsSidebar } from "@/components/product/FeaturedProductsSidebar";
-import { getCourseView } from "@/data-access/course";
+import { getCourseMeta, getCourseView } from "@/data-access/course";
 import { getCourseProducts } from "@/data-access/products";
-import { COURSE_LOGIN_PATH, COURSE_PLAYER_PATH, formatCoursePrice, ITEM_KIND_LABEL } from "@/lib/course";
+import { COURSE_LOGIN_PATH, coursePlayerHref, formatCoursePrice, ITEM_KIND_LABEL } from "@/lib/course";
 import { siteConfig } from "@/lib/site-config";
 import { cn } from "@/lib/utils/cn";
 import { buyCourse } from "../actions";
@@ -16,10 +16,12 @@ import { buyCourse } from "../actions";
 // Nội dung đổi theo người xem (đã mua chưa, tiến độ): luôn render mới.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Khóa học saxophone",
-  description: "Khóa saxophone cơ bản 30 ngày: app nghe tiếng kèn của bạn, thổi đúng cao độ nhạc mới chạy tiếp.",
-};
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const course = await getCourseMeta(slug);
+  if (!course) return { title: "Khóa học saxophone" };
+  return { title: course.title, description: course.description || course.subtitle || undefined };
+}
 
 const PLAYER_BTN =
   "inline-flex items-center justify-center gap-2 rounded-full bg-brass px-6 py-3 text-sm font-semibold text-ink hover:bg-brass-soft";
@@ -74,7 +76,8 @@ export default async function CoursePage({
   const freeCourse = course.price <= 0;
   const openToMe = hasAccess || freeCourse;
   // phải đăng nhập (Google) mới học được
-  const loginToLearn = `${COURSE_LOGIN_PATH}?next=${encodeURIComponent(COURSE_PLAYER_PATH)}`;
+  const playerHref = coursePlayerHref(course.slug);
+  const loginToLearn = `${COURSE_LOGIN_PATH}?next=${encodeURIComponent(playerHref)}`;
   const done = lessons.filter((l) => l.stars !== null).length;
   const freeDays = lessons.filter((l) => l.is_free).map((l) => l.day);
   // người học của khóa này (đã đăng nhập và học được): thấy tiến độ, bấm vào từng ngày / bài
@@ -82,10 +85,10 @@ export default async function CoursePage({
   // ngày đang học: ngày đã mở đầu tiên chưa xong
   const current = lessons.find((l) => l.open && l.stars === null) ?? null;
   // màn hình học mở thẳng ngày / bài (sax-tap/src/App.tsx openFromLink)
-  const dayHref = (day: number) => `${COURSE_PLAYER_PATH}?ngay=${day}`;
-  const pieceHref = (day: number, item: string) => `${COURSE_PLAYER_PATH}?ngay=${day}&bai=${item}`;
+  const dayHref = (day: number) => coursePlayerHref(course.slug, day);
+  const pieceHref = (day: number, item: string) => coursePlayerHref(course.slug, day, item);
   const previousDay = (day: number) => [...lessons].reverse().find((l) => l.day < day)?.day ?? day - 1;
-  const learnHref = current ? dayHref(current.day) : COURSE_PLAYER_PATH;
+  const learnHref = current ? dayHref(current.day) : playerHref;
   // nút nổi ở đáy màn hình điện thoại: việc chính của người đang xem, bấm được lúc nào cũng được
   const floating: { href: string; label: string } | null = learner
     ? { href: learnHref, label: !current ? "Vào học" : done ? `Học tiếp: Ngày ${current.day}` : "Bắt đầu học: Ngày 1" }
@@ -114,7 +117,7 @@ export default async function CoursePage({
           {isAdmin && (
             <>
               {" "}
-              <Link href="/admin/khoa-hoc" className="font-medium underline">
+              <Link href={`/admin/khoa-hoc/${course.id}`} className="font-medium underline">
                 Quản lý khóa học
               </Link>
             </>
@@ -124,7 +127,9 @@ export default async function CoursePage({
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-deep">Khóa học online</p>
+          <Link href="/khoa-hoc" className="inline-flex items-center gap-1.5 text-sm font-medium text-brass-deep hover:underline">
+            <span aria-hidden>←</span> Tất cả khóa học
+          </Link>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{course.title}</h1>
           {course.subtitle && <p className="mt-2 text-lg text-ink-soft">{course.subtitle}</p>}
           {course.description && <p className="mt-5 max-w-2xl whitespace-pre-line text-muted">{course.description}</p>}
@@ -333,7 +338,7 @@ export default async function CoursePage({
                     </Link>
                   ))}
                 {freeDays.length > 0 && (
-                  <a href={user ? COURSE_PLAYER_PATH : loginToLearn} className={cn(PLAYER_BTN, "mt-3 w-full")}>
+                  <a href={user ? playerHref : loginToLearn} className={cn(PLAYER_BTN, "mt-3 w-full")}>
                     Học thử ngày {freeDays.join(", ")}
                   </a>
                 )}

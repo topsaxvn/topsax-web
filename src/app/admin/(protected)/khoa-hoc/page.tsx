@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { CoursePageClient } from "./CoursePageClient";
+import { CoursesPageClient } from "./CoursesPageClient";
 
 export const metadata: Metadata = { title: "Khóa học", robots: { index: false, follow: false } };
 
-export default function AdminCoursePage() {
-  return <CoursePageClient />;
+export default function AdminCoursesPage() {
+  return <CoursesPageClient />;
 }
