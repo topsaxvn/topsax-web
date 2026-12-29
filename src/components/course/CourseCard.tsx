@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CourseCard as CourseCardData } from "@/data-access/course";
 import { formatCoursePrice } from "@/lib/course";
+import { creditLabel } from "@/lib/practice";
 import { cn } from "@/lib/utils/cn";
 
 // Bìa khóa học: chưa có ảnh bìa trong CSDL nên vẽ khuông nhạc. Mỗi khóa một nét
@@ -80,6 +81,7 @@ export function CourseCard({ data, wide }: { data: CourseCardData; wide?: boolea
             <div className="flex items-end justify-between gap-3 border-t border-border pt-4">
               <div>
                 <p className="text-lg font-bold text-ink">{formatCoursePrice(course.price)}</p>
+                {paid && course.credits > 0 && <p className="text-sm text-brass-deep">hoặc {creditLabel(course.credits)}</p>}
                 {paid && freeCount > 0 && <p className="text-xs text-muted">Học thử {freeCount} ngày</p>}
               </div>
               <span className="text-sm font-semibold text-brass-deep">Xem khóa học</span>

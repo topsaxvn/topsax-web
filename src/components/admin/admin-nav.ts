@@ -5,7 +5,9 @@ import {
   CourseIcon,
   DashboardIcon,
   MusicNoteIcon,
+  PracticeIcon,
   ProductIcon,
+  UsersIcon,
 } from "@/components/admin/icons";
 
 export const adminNavItems = [
@@ -16,4 +18,6 @@ export const adminNavItems = [
   { href: "/admin/blog", label: "Blog", icon: BlogIcon, exact: false },
   { href: "/admin/cam-am", label: "Cảm âm", icon: MusicNoteIcon, exact: false },
   { href: "/admin/khoa-hoc", label: "Khóa học", icon: CourseIcon, exact: false },
+  { href: "/admin/luyen-bai", label: "Luyện bài & credit", icon: PracticeIcon, exact: false },
+  { href: "/admin/nguoi-dung", label: "Người dùng", icon: UsersIcon, exact: false },
 ] as const;

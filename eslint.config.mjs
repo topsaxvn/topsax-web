@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     ".netlify/**",
     // Màn hình học: bản build sẵn từ dự án sax-tap (JS đã nén).
     "public/khoa-hoc/hoc/**",
+    "public/luyen-bai/tap/**",
   ]),
 ]);
 

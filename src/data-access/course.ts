@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getBalance } from "@/data-access/practice";
 import { compareItems } from "@/lib/course";
 import type { CourseItemKind, Database } from "@/types/database";
 
@@ -33,6 +34,8 @@ export interface CourseView {
   user: { id: string; email: string } | null;
   isAdmin: boolean;
   enrolled: boolean;
+  /** Số credit người đang xem có. */
+  balance: number;
   /** Đơn đang chờ chuyển khoản của người đang xem (nếu có). */
   pendingOrder: CourseOrderRow | null;
 }
@@ -151,7 +154,7 @@ export async function getCourseView(slug: string): Promise<CourseView | null> {
   if (error) throw error;
   if (!course) return null;
 
-  const [lessonsRes, adminRes, enrollRes, orderRes] = await Promise.all([
+  const [lessonsRes, adminRes, enrollRes, orderRes, balance] = await Promise.all([
     supabase
       .from("course_lessons")
       .select("id,day,title,is_free")
@@ -171,6 +174,7 @@ export async function getCourseView(slug: string): Promise<CourseView | null> {
           .eq("status", "pending")
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    user ? getBalance(supabase, user.id) : 0,
   ]);
   if (lessonsRes.error) throw lessonsRes.error;
   const lessons = lessonsRes.data;
@@ -230,6 +234,7 @@ export async function getCourseView(slug: string): Promise<CourseView | null> {
     user: user ? { id: user.id, email: user.email ?? "" } : null,
     isAdmin,
     enrolled,
+    balance,
     // (bảng đơn hàng chưa có khi file SQL thanh toán chưa chạy: coi như không có đơn)
     pendingOrder: orderRes.error ? null : orderRes.data,
   };

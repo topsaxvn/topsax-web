@@ -15,6 +15,8 @@ export type CourseStatus = "draft" | "published";
 /** notes = luyện nốt, song = bài hát, bonus = bài thêm */
 export type CourseItemKind = "notes" | "song" | "bonus";
 export type CourseOrderStatus = "pending" | "paid" | "cancelled";
+/** topup = nạp tiền, song = mở khóa bài, course = mua khóa học, admin = admin cộng / trừ */
+export type CreditEntryKind = "topup" | "song" | "course" | "admin";
 export type BankPaymentResult = "matched" | "no_code" | "no_order" | "already_paid" | "amount_low" | "no_amount";
 
 export interface Database {
@@ -322,6 +324,8 @@ export interface Database {
           subtitle: string;
           description: string;
           price: number;
+          /** Giá bằng credit, 0 = không bán bằng credit (20261229000000_course_credits_users.sql). */
+          credits: number;
           total_days: number;
           status: CourseStatus;
           pay_code: string;
@@ -335,6 +339,7 @@ export interface Database {
           subtitle?: string;
           description?: string;
           price?: number;
+          credits?: number;
           total_days?: number;
           status?: CourseStatus;
           pay_code?: string;
@@ -478,7 +483,87 @@ export interface Database {
           amount: number | null;
           codes: string[];
           order_id: string | null;
+          /** supabase/migrations/20261228000000_practice_songs.sql */
+          credit_order_id?: string | null;
           result: BankPaymentResult;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      // Từ đây: supabase/migrations/20261228000000_practice_songs.sql
+      practice_songs: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          artist: string;
+          cam_am_id: string | null;
+          credits: number;
+          free_bars: number;
+          bars: number;
+          has_audio: boolean;
+          status: CourseStatus;
+          created_at: string;
+          updated_at: string;
+        };
+        // (tạo và sửa bài ở trang soạn: ky am/luyen-bai/src/Editor.tsx)
+        Insert: Record<string, never>;
+        Update: { status?: CourseStatus; credits?: number };
+        Relationships: [];
+      };
+      practice_song_content: {
+        Row: { song_id: string; audio_path: string | null; free_audio_path: string | null };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      practice_purchases: {
+        Row: { user_id: string; song_id: string; credits: number; created_at: string };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      credit_wallets: {
+        Row: { user_id: string; balance: number; updated_at: string };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      credit_ledger: {
+        Row: {
+          id: number;
+          user_id: string;
+          delta: number;
+          balance_after: number;
+          kind: CreditEntryKind;
+          note: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      credit_packs: {
+        Row: { id: string; credits: number; price: number; is_active: boolean; created_at: string };
+        Insert: { credits: number; price: number; is_active?: boolean };
+        Update: { is_active?: boolean };
+        Relationships: [];
+      };
+      credit_orders: {
+        Row: {
+          id: string;
+          code: string;
+          user_id: string;
+          buyer_name: string;
+          credits: number;
+          amount: number;
+          transfer_note: string;
+          status: CourseOrderStatus;
+          paid_at: string | null;
+          paid_by: string;
+          created_at: string;
         };
         Insert: Record<string, never>;
         Update: Record<string, never>;
@@ -525,6 +610,47 @@ export interface Database {
           paid_at: string | null;
         }[];
       };
+      // supabase/migrations/20261228000000_practice_songs.sql
+      create_credit_order: { Args: { p_pack: string }; Returns: Database["public"]["Tables"]["credit_orders"]["Row"] };
+      admin_confirm_credit_order: { Args: { p_order: string }; Returns: undefined };
+      admin_cancel_credit_order: { Args: { p_order: string }; Returns: undefined };
+      admin_add_credits: { Args: { p_email: string; p_delta: number; p_note?: string }; Returns: number };
+      admin_credit_orders: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          code: string;
+          email: string;
+          buyer_name: string;
+          credits: number;
+          amount: number;
+          transfer_note: string;
+          status: CourseOrderStatus;
+          paid_by: string;
+          created_at: string;
+          paid_at: string | null;
+        }[];
+      };
+      // supabase/migrations/20261229000000_course_credits_users.sql
+      buy_course_with_credits: { Args: { p_course: string; p_credits: number }; Returns: number };
+      admin_list_users: {
+        Args: { p_query?: string; p_limit?: number; p_offset?: number };
+        Returns: {
+          user_id: string;
+          email: string;
+          full_name: string;
+          created_at: string;
+          last_sign_in_at: string | null;
+          is_admin: boolean;
+          balance: number;
+          courses: number;
+          songs: number;
+          paid: number;
+          total: number;
+        }[];
+      };
+      admin_user_detail: { Args: { p_user: string }; Returns: Json };
+      admin_set_practice_song: { Args: { p_user: string; p_song: string; p_open: boolean }; Returns: undefined };
     };
     Enums: {
       product_condition: ProductCondition;

@@ -4,6 +4,8 @@ import type { SongDetail } from "@/data-access/songs";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SongDetailView } from "@/components/cam-am/SongDetailView";
+import { PracticeLink } from "@/components/practice/PracticeLink";
+import { getPracticeForSong } from "@/data-access/practice";
 import { getPublishedSongById, getPublishedSongBySlug } from "@/data-access/songs";
 import { songIdFromUrlParam, songUrlSlug } from "@/lib/music";
 import { breadcrumbJsonLd, songJsonLd, songMetadata } from "@/lib/seo";
@@ -36,6 +38,8 @@ export default async function CamAmDetailPage({ params }: PageProps<"/cam-am/[id
   const canonicalSlug = songUrlSlug(song);
   if (id !== canonicalSlug) redirect(`/cam-am/${canonicalSlug}`);
 
+  const practice = await getPracticeForSong(song.id);
+
   const crumbs = [
     { name: "Trang chủ", path: "/" },
     { name: "Cảm âm", path: "/cam-am" },
@@ -49,7 +53,7 @@ export default async function CamAmDetailPage({ params }: PageProps<"/cam-am/[id
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <Breadcrumb items={crumbs} />
       <div className="max-w-3xl">
-        <SongDetailView song={song} />
+        <SongDetailView song={song} practice={practice && <PracticeLink song={practice} />} />
       </div>
     </div>
   );

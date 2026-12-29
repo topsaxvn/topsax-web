@@ -42,6 +42,25 @@ export function CategoryIcon(props: IconProps) {
   );
 }
 
+export function PracticeIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M10 8.5v7l5.5-3.5z" />
+    </svg>
+  );
+}
+
+export function UsersIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 19.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" />
+      <path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.2 14.6c2 .8 3.3 2.5 3.3 4.9" />
+    </svg>
+  );
+}
+
 export function BrandIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>

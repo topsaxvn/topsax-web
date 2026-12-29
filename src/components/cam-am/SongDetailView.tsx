@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { SongDetail } from "@/data-access/songs";
 import { loadSaxFingerings, type FingeringData } from "@/lib/sax-fingerings";
@@ -20,7 +20,8 @@ import { PRINT_SHEET_CLASS, SongPrintSheet } from "@/components/cam-am/SongPrint
 const fieldClass =
   "rounded-lg border border-border bg-paper px-3.5 py-2 text-sm text-ink outline-none focus:border-brass";
 
-export function SongDetailView({ song }: { song: SongDetail }) {
+/** `practice`: lối vào màn hình tập, khi bài này có bài luyện. */
+export function SongDetailView({ song, practice }: { song: SongDetail; practice?: ReactNode }) {
   // Mặc định mở bài ở tone kèn alto sax (nhạc cụ chủ lực của TOPSAX) thay vì
   // tone gốc lưu trong DB (thường là piano/concert pitch).
   const [instrument, setInstrument] = useState<InstrumentKey>("altoSax");
@@ -117,6 +118,8 @@ export function SongDetailView({ song }: { song: SongDetail }) {
         {song.singer && <p className="text-sm text-ink">Ca sĩ: {song.singer}</p>}
         <p className="text-xs font-semibold text-brass-deep">{songMetaText(song.song_key, song.song_key_mode)}</p>
       </div>
+
+      {practice}
 
       <div className="mt-6 flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-paper-soft p-4">
         <label className="flex flex-col gap-1.5">

@@ -552,7 +552,11 @@ function StudentsSection({ course }: { course: CourseAdmin }) {
             <tbody className="divide-y divide-border">
               {students.map((s) => (
                 <tr key={s.user_id}>
-                  <td className="py-2 pr-3 text-ink">{s.email}</td>
+                  <td className="py-2 pr-3 text-ink">
+                    <Link href={`/admin/nguoi-dung/${s.user_id}`} className="hover:text-brass-deep hover:underline">
+                      {s.email}
+                    </Link>
+                  </td>
                   <td className="py-2 pr-3 text-ink-soft">{s.note}</td>
                   <td className="py-2 pr-3 text-ink-soft">{formatDate(s.granted_at)}</td>
                   <td className="py-2 pr-3 text-ink-soft">
@@ -591,9 +595,14 @@ function CourseSettings({ course, onChange }: { course: CourseAdmin; onChange: (
       subtitle: data.get("subtitle")?.toString().trim() ?? "",
       description: data.get("description")?.toString().trim() ?? "",
       price: Number(data.get("price") || 0),
+      credits: Number(data.get("credits") || 0),
       total_days: Number(data.get("total_days") || course.total_days),
       pay_code: (data.get("pay_code")?.toString() ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8),
     };
+    if (patch.credits > 0 && patch.price <= 0) {
+      setMessage("Khóa giá 0đ là khóa miễn phí. Muốn bán bằng credit thì đặt cả giá tiền.");
+      return;
+    }
     try {
       await courseApi.updateCourse(course.id, patch);
       onChange({ ...course, ...patch });
@@ -622,6 +631,10 @@ function CourseSettings({ course, onChange }: { course: CourseAdmin; onChange: (
         <label className="text-sm font-medium text-ink">
           Giá (VNĐ; 0 = miễn phí, ai cũng học được) · hiện: {formatCoursePrice(course.price)}
           <input name="price" type="number" min={0} step={1000} defaultValue={course.price} className={INPUT} />
+        </label>
+        <label className="text-sm font-medium text-ink">
+          Giá bằng credit (0 = không bán bằng credit)
+          <input name="credits" type="number" min={0} step={1} defaultValue={course.credits ?? 0} className={INPUT} />
         </label>
         <label className="text-sm font-medium text-ink">
           Số ngày

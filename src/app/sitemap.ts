@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { songUrlSlug } from "@/lib/music";
+import { PRACTICE_PATH } from "@/lib/practice";
 import { siteConfig } from "@/lib/site-config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,12 +32,18 @@ function latest(routes: MetadataRoute.Sitemap): Date | undefined {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
 
-  const [{ data: categories }, { data: products }, { data: posts }, { data: songs }, { data: courses }] = await Promise.all([
+  const [{ data: categories }, { data: products }, { data: posts }, { data: songs }, { data: courses }, { data: practice }] = await Promise.all([
     supabase.from("categories").select("id,slug,parent_id,updated_at").eq("is_active", true),
     supabase.from("products").select("slug,category_id,updated_at").neq("status", "hidden"),
     supabase.from("posts").select("slug,updated_at").eq("status", "published"),
     supabase.from("songs").select("slug,updated_at").eq("published", true),
     supabase.from("courses").select("slug,updated_at").eq("status", "published"),
+    supabase
+      .from("practice_songs")
+      .select("updated_at")
+      .eq("status", "published")
+      .order("updated_at", { ascending: false })
+      .limit(1),
   ]);
 
   const courseRoutes: MetadataRoute.Sitemap = (courses ?? []).map((c) => ({
@@ -83,6 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteConfig.url}/cam-am`, lastModified: latest(songRoutes) },
     { url: `${siteConfig.url}/blog`, lastModified: latest(postRoutes) },
     ...(courseRoutes.length > 0 ? [{ url: `${siteConfig.url}/khoa-hoc`, lastModified: latest(courseRoutes) }] : []),
+    ...(practice?.length ? [{ url: `${siteConfig.url}${PRACTICE_PATH}`, lastModified: new Date(practice[0].updated_at) }] : []),
     { url: `${siteConfig.url}/gioi-thieu` },
     { url: `${siteConfig.url}/chinh-sach-bao-mat` },
   ];

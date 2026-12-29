@@ -3,15 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { CourseFeedbackBubble } from "@/components/course/CourseFeedbackBubble";
+import { CourseCreditBuy } from "@/components/course/CourseCreditBuy";
 import { SignOutButton } from "@/components/course/SignOutButton";
 import { FeaturedProductsMobileSheet } from "@/components/product/FeaturedProductsMobileSheet";
 import { FeaturedProductsSidebar } from "@/components/product/FeaturedProductsSidebar";
 import { getCourseMeta, getCourseView } from "@/data-access/course";
 import { getCourseProducts } from "@/data-access/products";
 import { COURSE_LOGIN_PATH, coursePlayerHref, formatCoursePrice, ITEM_KIND_LABEL } from "@/lib/course";
+import { TOP_UP_PATH, creditLabel } from "@/lib/practice";
 import { siteConfig } from "@/lib/site-config";
 import { cn } from "@/lib/utils/cn";
-import { buyCourse } from "../actions";
+import { buyCourse, buyCourseWithCredits } from "../actions";
 
 // Nội dung đổi theo người xem (đã mua chưa, tiến độ): luôn render mới.
 export const dynamic = "force-dynamic";
@@ -51,7 +53,9 @@ const BUY_ERRORS: Record<string, string> = {
   "da-co": "Bạn đã có khóa học này.",
   "chua-gia": "Khóa học chưa có giá. Hãy nhắn TOPSAX để đăng ký.",
   "chua-ban": "Khóa học chưa mở bán.",
-  loi: "Chưa tạo được đơn. Hãy thử lại hoặc nhắn TOPSAX.",
+  "thieu-credit": "Bạn chưa đủ credit cho khóa học này.",
+  "doi-gia": "Giá khóa học vừa đổi. Hãy xem lại giá mới bên dưới.",
+  loi: "Chưa mua được. Hãy thử lại hoặc nhắn TOPSAX.",
 };
 
 export default async function CoursePage({
@@ -65,11 +69,13 @@ export default async function CoursePage({
   const { loi } = await searchParams;
   const view = await getCourseView(slug);
   if (!view) notFound();
-  const { course, lessons, user, isAdmin, enrolled, pendingOrder } = view;
+  const { course, lessons, user, isAdmin, enrolled, balance, pendingOrder } = view;
   // sidebar sản phẩm đề xuất (lỗi thì bỏ sidebar, không làm hỏng trang khóa học)
   const recs = await getCourseProducts(course.id).catch(() => ({ products: [], fallback: true }));
   const recTitle = recs.fallback ? "Sản phẩm nổi bật" : "Đề xuất cho khóa học";
   const canBuy = course.status === "published" && course.price > 0;
+  // giá bằng credit, 0: khóa này không bán bằng credit
+  const credits = canBuy ? course.credits : 0;
   const here = `/khoa-hoc/${course.slug}`;
   const hasAccess = isAdmin || enrolled;
   // giá 0đ: khóa học mở cho mọi người, không cần mua (supabase/migrations/20261113000000_free_course.sql)
@@ -312,6 +318,7 @@ export default async function CoursePage({
               <>
                 <p className="text-sm text-muted">Học phí</p>
                 <p className="mt-1 text-3xl font-bold text-ink">{formatCoursePrice(course.price)}</p>
+                {credits > 0 && <p className="mt-1 font-semibold text-brass-deep">hoặc {creditLabel(credits)}</p>}
                 <p className="mt-1 text-sm text-muted">Học trọn đời, trên điện thoại và máy tính.</p>
                 {loi && BUY_ERRORS[loi] && (
                   <p aria-live="polite" className="mt-3 text-sm text-red-600">
@@ -337,6 +344,22 @@ export default async function CoursePage({
                       Đăng nhập bằng Google để mua
                     </Link>
                   ))}
+                {credits > 0 &&
+                  user &&
+                  (balance >= credits ? (
+                    <CourseCreditBuy
+                      credits={credits}
+                      balance={balance}
+                      action={buyCourseWithCredits.bind(null, course.slug, course.id, credits)}
+                    />
+                  ) : (
+                    <p className="mt-3 text-center text-sm text-muted">
+                      Bạn có {balance} credit, còn thiếu {credits - balance}.{" "}
+                      <Link href={`${TOP_UP_PATH}?khoa=${course.slug}`} className="font-medium text-brass-deep underline">
+                        Nạp credit
+                      </Link>
+                    </p>
+                  ))}
                 {freeDays.length > 0 && (
                   <a href={user ? playerHref : loginToLearn} className={cn(PLAYER_BTN, "mt-3 w-full")}>
                     Học thử ngày {freeDays.join(", ")}
@@ -349,6 +372,7 @@ export default async function CoursePage({
                       <li>{user ? <>Đã đăng nhập: {user.email}</> : <>Đăng nhập bằng tài khoản Google.</>}</li>
                       <li>Bấm “Mua khóa học”, quét mã QR bằng app ngân hàng.</li>
                       <li>Khóa học tự mở khi tiền về, thường trong 1–2 phút.</li>
+                      {credits > 0 && <li>Trả bằng credit thì khóa học mở ngay.</li>}
                     </ol>
                   ) : (
                     <p className="mt-2">

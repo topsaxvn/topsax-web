@@ -16,7 +16,11 @@ const nextConfig: NextConfig = {
   // Màn hình học (app Tập Sax build tĩnh vào public/khoa-hoc/hoc, xem
   // src/lib/course.ts): thư mục public không tự phục vụ index.html.
   async rewrites() {
-    return [{ source: "/khoa-hoc/hoc", destination: "/khoa-hoc/hoc/index.html" }];
+    return [
+      { source: "/khoa-hoc/hoc", destination: "/khoa-hoc/hoc/index.html" },
+      // Màn hình luyện bài hát (app ky am/luyen-bai, xem src/lib/practice.ts)
+      { source: "/luyen-bai/tap", destination: "/luyen-bai/tap/index.html" },
+    ];
   },
   async headers() {
     return [
@@ -46,6 +50,22 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/khoa-hoc/hoc/index.html",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+      {
+        source: "/luyen-bai/tap/assets/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/luyen-bai/tap/:dir(sax|inst|fonts)/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+      },
+      {
+        source: "/luyen-bai/tap",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+      {
+        source: "/luyen-bai/tap/index.html",
         headers: [{ key: "Cache-Control", value: "no-cache" }],
       },
     ];

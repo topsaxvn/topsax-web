@@ -45,6 +45,7 @@ export function CoursesPageClient() {
                 </div>
                 <span className="text-sm text-ink-soft">
                   {c.total_days} ngày · {formatCoursePrice(c.price)}
+                  {c.price > 0 && c.credits > 0 && ` hoặc ${c.credits} credit`}
                 </span>
                 <span
                   className={cn(

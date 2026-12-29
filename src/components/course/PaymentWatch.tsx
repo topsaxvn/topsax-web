@@ -8,7 +8,18 @@ const EVERY_MS = 4000;
 const GIVE_UP_MS = 30 * 60 * 1000;
 
 /** Hỏi trạng thái đơn vài giây một lần; tiền về (đơn "paid") thì tải lại trang để hiện "đã mở khóa". */
-export function PaymentWatch({ orderId, help }: { orderId: string; help: ReactNode }) {
+export function PaymentWatch({
+  orderId,
+  help,
+  table = "course_orders",
+  opens = "khóa học được mở",
+}: {
+  orderId: string;
+  help: ReactNode;
+  table?: "course_orders" | "credit_orders";
+  /** Việc sẽ xảy ra khi tiền về, để ghép vào câu "Trang sẽ tự chuyển khi ...". */
+  opens?: string;
+}) {
   const router = useRouter();
   const [waitedLong, setWaitedLong] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -19,7 +30,7 @@ export function PaymentWatch({ orderId, help }: { orderId: string; help: ReactNo
     let timer: ReturnType<typeof setTimeout>;
     let live = true;
     const tick = async () => {
-      const { data } = await supabase.from("course_orders").select("status").eq("id", orderId).maybeSingle();
+      const { data } = await supabase.from(table).select("status").eq("id", orderId).maybeSingle();
       if (!live) return;
       if (data?.status === "paid") {
         router.refresh();
@@ -38,16 +49,16 @@ export function PaymentWatch({ orderId, help }: { orderId: string; help: ReactNo
       live = false;
       clearTimeout(timer);
     };
-  }, [orderId, router]);
+  }, [orderId, table, router]);
 
   return (
     <div aria-live="polite" className="rounded-xl bg-paper-soft px-4 py-3 text-sm text-ink-soft">
       {stopped ? (
-        <p>Trang đã ngừng tự kiểm tra. Tải lại trang để xem khóa học đã mở chưa.</p>
+        <p>Trang đã ngừng tự kiểm tra. Tải lại trang để xem {opens} chưa.</p>
       ) : (
         <p className="flex items-center gap-2">
           <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-brass" aria-hidden />
-          Đang chờ tiền về… Trang sẽ tự chuyển khi khóa học được mở.
+          Đang chờ tiền về… Trang sẽ tự chuyển khi {opens}.
         </p>
       )}
       {waitedLong && <p className="mt-2">{help}</p>}
