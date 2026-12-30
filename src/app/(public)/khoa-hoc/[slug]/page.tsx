@@ -11,6 +11,7 @@ import { getCourseMeta, getCourseView } from "@/data-access/course";
 import { getCourseProducts } from "@/data-access/products";
 import { COURSE_LOGIN_PATH, coursePlayerHref, formatCoursePrice, ITEM_KIND_LABEL } from "@/lib/course";
 import { TOP_UP_PATH, creditLabel } from "@/lib/practice";
+import { SALES_OPEN } from "@/lib/sales";
 import { siteConfig } from "@/lib/site-config";
 import { cn } from "@/lib/utils/cn";
 import { buyCourse, buyCourseWithCredits } from "../actions";
@@ -73,7 +74,7 @@ export default async function CoursePage({
   // sidebar sản phẩm đề xuất (lỗi thì bỏ sidebar, không làm hỏng trang khóa học)
   const recs = await getCourseProducts(course.id).catch(() => ({ products: [], fallback: true }));
   const recTitle = recs.fallback ? "Sản phẩm nổi bật" : "Đề xuất cho khóa học";
-  const canBuy = course.status === "published" && course.price > 0;
+  const canBuy = SALES_OPEN && course.status === "published" && course.price > 0;
   // giá bằng credit, 0: khóa này không bán bằng credit
   const credits = canBuy ? course.credits : 0;
   const here = `/khoa-hoc/${course.slug}`;
@@ -100,7 +101,7 @@ export default async function CoursePage({
     ? { href: learnHref, label: !current ? "Vào học" : done ? `Học tiếp: Ngày ${current.day}` : "Bắt đầu học: Ngày 1" }
     : !user && freeCourse
       ? { href: loginToLearn, label: "Đăng nhập bằng Google để học" }
-      : !user
+      : !user && SALES_OPEN
         ? { href: `${COURSE_LOGIN_PATH}?che-do=dang-ky&next=${encodeURIComponent(here)}`, label: "Đăng nhập bằng Google để mua" }
         : canBuy
           ? { href: "#hoc-phi", label: pendingOrder ? "Tiếp tục thanh toán" : "Xem học phí" }
@@ -312,6 +313,16 @@ export default async function CoursePage({
                     </Link>
                     <p className="mt-3 text-sm text-muted">Miễn phí. Dùng tài khoản Google, không cần tạo mật khẩu.</p>
                   </>
+                )}
+              </>
+            ) : !SALES_OPEN ? (
+              <>
+                <p className="text-lg font-semibold text-ink">Khóa học tạm chưa mở bán</p>
+                <p className="mt-1 text-sm text-muted">Học viên đã có khóa học vẫn đăng nhập và học bình thường.</p>
+                {freeDays.length > 0 && (
+                  <a href={user ? playerHref : loginToLearn} className={cn(PLAYER_BTN, "mt-5 w-full")}>
+                    Học thử ngày {freeDays.join(", ")}
+                  </a>
                 )}
               </>
             ) : (

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COURSE_LOGIN_PATH } from "@/lib/course";
+import { SALES_OPEN } from "@/lib/sales";
 
 /** Lỗi khi tạo đơn -> mã ngắn trên URL (không đưa nguyên văn thông báo lên URL). */
 function errorKey(message: string): string {
@@ -17,6 +18,7 @@ function errorKey(message: string): string {
 /** Nút "Mua khóa học": tạo đơn (hoặc lấy lại đơn đang chờ) rồi sang trang thanh toán. */
 export async function buyCourse(slug: string): Promise<void> {
   const back = `/khoa-hoc/${encodeURIComponent(slug)}`;
+  if (!SALES_OPEN) redirect(back);
   const supabase = await createClient();
   const {
     data: { user },
@@ -34,6 +36,7 @@ export async function buyCourse(slug: string): Promise<void> {
 /** Trả học phí bằng credit. `credits` là giá người mua đang thấy: giá vừa đổi thì máy chủ từ chối. */
 export async function buyCourseWithCredits(slug: string, courseId: string, credits: number): Promise<void> {
   const back = `/khoa-hoc/${encodeURIComponent(slug)}`;
+  if (!SALES_OPEN) redirect(back);
   const supabase = await createClient();
   const { error } = await supabase.rpc("buy_course_with_credits", { p_course: courseId, p_credits: credits });
   if (error) {

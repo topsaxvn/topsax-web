@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { SALES_OPEN } from "./src/lib/sales";
 
 const nextConfig: NextConfig = {
   turbopack: {
@@ -20,6 +21,16 @@ const nextConfig: NextConfig = {
       { source: "/khoa-hoc/hoc", destination: "/khoa-hoc/hoc/index.html" },
       // Màn hình luyện bài hát (app ky am/luyen-bai, xem src/lib/practice.ts)
       { source: "/luyen-bai/tap", destination: "/luyen-bai/tap/index.html" },
+    ];
+  },
+  // Đang tạm dừng bán (src/lib/sales.ts): các trang mua, nạp quay về khóa học.
+  // Màn hình tập /luyen-bai/tap không chặn vì admin soạn bài ở đó.
+  async redirects() {
+    if (SALES_OPEN) return [];
+    return [
+      { source: "/luyen-bai", destination: "/khoa-hoc", permanent: false },
+      { source: "/luyen-bai/nap-credit/:path*", destination: "/khoa-hoc", permanent: false },
+      { source: "/khoa-hoc/:slug/thanh-toan", destination: "/khoa-hoc/:slug", permanent: false },
     ];
   },
   async headers() {

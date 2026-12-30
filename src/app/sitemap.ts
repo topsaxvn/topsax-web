@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { songUrlSlug } from "@/lib/music";
 import { PRACTICE_PATH } from "@/lib/practice";
+import { SALES_OPEN } from "@/lib/sales";
 import { siteConfig } from "@/lib/site-config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -90,7 +91,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteConfig.url}/cam-am`, lastModified: latest(songRoutes) },
     { url: `${siteConfig.url}/blog`, lastModified: latest(postRoutes) },
     ...(courseRoutes.length > 0 ? [{ url: `${siteConfig.url}/khoa-hoc`, lastModified: latest(courseRoutes) }] : []),
-    ...(practice?.length ? [{ url: `${siteConfig.url}${PRACTICE_PATH}`, lastModified: new Date(practice[0].updated_at) }] : []),
+    ...(SALES_OPEN && practice?.length ? [{ url: `${siteConfig.url}${PRACTICE_PATH}`, lastModified: new Date(practice[0].updated_at) }] : []),
     { url: `${siteConfig.url}/gioi-thieu` },
     { url: `${siteConfig.url}/chinh-sach-bao-mat` },
   ];

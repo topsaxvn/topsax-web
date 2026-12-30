@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COURSE_LOGIN_PATH } from "@/lib/course";
 import { TOP_UP_PATH, topUpFrom } from "@/lib/practice";
+import { SALES_OPEN } from "@/lib/sales";
 
 /** Nút chọn gói credit: tạo đơn (hoặc lấy lại đơn đang chờ cùng gói) rồi sang trang chuyển khoản. */
 export async function topUp(formData: FormData): Promise<void> {
+  if (!SALES_OPEN) redirect("/khoa-hoc");
   const pack = String(formData.get("pack") ?? "");
   const from = topUpFrom({ bai: formData.get("bai"), khoa: formData.get("khoa") });
   const query = from?.query ?? "";

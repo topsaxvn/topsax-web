@@ -7,6 +7,7 @@ import { getCourseList } from "@/data-access/course";
 import { countPublishedPracticeSongs } from "@/data-access/practice";
 import { COURSE_LOGIN_PATH } from "@/lib/course";
 import { PRACTICE_PATH } from "@/lib/practice";
+import { SALES_OPEN } from "@/lib/sales";
 import { absoluteUrl } from "@/lib/seo";
 
 // Khóa đã ghi danh và tiến độ đổi theo người xem: luôn render mới.
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CourseListPage() {
-  const [{ courses, user }, songCount] = await Promise.all([getCourseList(), countPublishedPracticeSongs()]);
+  const [{ courses, user }, songCount] = await Promise.all([getCourseList(), SALES_OPEN ? countPublishedPracticeSongs() : 0]);
 
   return (
     <Container className="py-10 lg:py-14">

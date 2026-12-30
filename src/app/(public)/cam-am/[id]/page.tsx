@@ -5,6 +5,7 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SongDetailView } from "@/components/cam-am/SongDetailView";
 import { PracticeLink } from "@/components/practice/PracticeLink";
+import { SALES_OPEN } from "@/lib/sales";
 import { getPracticeForSong } from "@/data-access/practice";
 import { getPublishedSongById, getPublishedSongBySlug } from "@/data-access/songs";
 import { songIdFromUrlParam, songUrlSlug } from "@/lib/music";
@@ -38,7 +39,7 @@ export default async function CamAmDetailPage({ params }: PageProps<"/cam-am/[id
   const canonicalSlug = songUrlSlug(song);
   if (id !== canonicalSlug) redirect(`/cam-am/${canonicalSlug}`);
 
-  const practice = await getPracticeForSong(song.id);
+  const practice = SALES_OPEN ? await getPracticeForSong(song.id) : null;
 
   const crumbs = [
     { name: "Trang chủ", path: "/" },
